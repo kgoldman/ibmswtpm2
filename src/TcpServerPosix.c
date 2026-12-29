@@ -71,6 +71,7 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <pthread.h>
 #include <arpa/inet.h>
 
@@ -176,6 +177,12 @@ CreateSocket(
     if (res != 0) {
 	printf("setsockopt error. Error is %d %s\n", errno, strerror(errno));
 	return -1;
+    }
+    /* The TPM TCP protocol sends many small messages: without TCP_NODELAY, Nagle's algorithm and
+       the peer's delayed ACK stall each round trip by about 40 ms. Accepted sockets inherit it. */
+    res = setsockopt(*listenSocket, IPPROTO_TCP, TCP_NODELAY, &opt, sizeof(opt));
+    if (res != 0) {
+	printf("setsockopt TCP_NODELAY error. Error is %d %s\n", errno, strerror(errno));
     }
     // bind the listening socket to the specified port, any address (0s)
     switch (domain) {
